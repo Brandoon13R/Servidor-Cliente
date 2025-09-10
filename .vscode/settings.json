@@ -1,5 +1,7 @@
 {
     "java.project.sourcePaths": [
-        "servidor/src/main/java/org/yourcompany/yourservidor"
-    ]
+        "servidor/src/main/java/org/yourcompany/yourservidor",
+        "cliente/src/main/java/org/yourcompany/yourcliente"
+    ],
+    "java.debug.settings.onBuildFailureProceed": true
 }
