@@ -26,8 +26,8 @@ public class Servidor {
                         cliente.getInputStream()));
                 BufferedReader teclado = new BufferedReader(new InputStreamReader(System.in));
 
-                String comando = lectorSocket.readLine();
-                if (comando.equals("LOGIN")){
+        String comando = lectorSocket.readLine();
+        if (comando.equals("LOGIN")){
             
         String usuario = lectorSocket.readLine();
         String contraseña = lectorSocket.readLine();
@@ -55,6 +55,8 @@ public class Servidor {
                     usuarioActual = usuario;
                 } else {
                     escritor.println("LOGIN_FAILURE");
+                    cliente.close();
+                    return;
                 }
             }
         } else if (comando.equals("REGISTER")){

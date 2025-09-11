@@ -23,21 +23,62 @@ public class Cliente {
 
         String cadena;
         String mensaje;
-        // Espera y envía mensajes en bucle hasta que el usuario escriba "FIN"
-        while (true) {
-            System.out.print("Escribe tu mensaje: ");
-            cadena = teclado.readLine();
-            if (cadena == null || cadena.equalsIgnoreCase("FIN")) {
-                break;
-            }
-            escritor.println(cadena);
-            mensaje = lector.readLine();
-            if (mensaje == null) {
-                System.out.println("El servidor cerró la conexión.");
-                break;
-            }
+        
+        System.out.println("Elige una opción: LOGIN o REGISTER");
+        String opcion = teclado.readLine();
+        escritor.println(opcion);
+
+        if (opcion.equals("LOGIN")){
+            System.out.println("Dame tu usuario:");
+            String usuario = teclado.readLine();
+            escritor.println(usuario);
+
+            System.out.println("Dame tu contraseña:");
+            String contraseña = teclado.readLine();
+            escritor.println(contraseña);
+
+            String respuesta = lector.readLine();
+            if (respuesta.equals("LOGIN_SUCCESS")) {
+                System.out.println("Login exitoso. Inicia a chatear.");
+
+                while (true) {
+                System.out.print("Escribe tu mensaje: ");
+                cadena = teclado.readLine();
+                
+                if (cadena == null || cadena.equalsIgnoreCase("FIN")) {
+                    break;
+                }
+                escritor.println(cadena);
+                mensaje = lector.readLine();
+                
+                if (mensaje == null) {
+                    System.out.println("El servidor cerró la conexión.");
+                    break;
+                }
             System.out.println("Respuesta del servidor: " + mensaje);
         }
-        salida.close();
-    }
+            } else {
+                System.out.println("Login fallido. Usuario o contraseña incorrectos.");
+                salida.close();
+                return;
+            }
+
+        } else if (opcion.equals("REGISTER")){
+            System.out.println("Dame el nombre que quieres usar:");
+            String nuevoUsuario = teclado.readLine();
+            escritor.println(nuevoUsuario);
+
+            System.out.println("Dame la contraseña que quieres usar:");
+            String nuevaContraseña = teclado.readLine();
+            escritor.println(nuevaContraseña);
+            
+            String respuestaRegistro = lector.readLine();
+            if (respuestaRegistro.equals("REGISTER_SUCCESS")) {
+                System.out.println("Registro exitoso. Ahora puedes iniciar sesión.");
+            } else {
+                System.out.println("El usuario ya existe. Intenta con otro nombre.");
+            }    
+        }
+    salida.close();
+}
 }
