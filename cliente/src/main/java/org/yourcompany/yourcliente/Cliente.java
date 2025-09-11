@@ -74,9 +74,9 @@ public class Cliente {
             
             String respuestaRegistro = lector.readLine();
             if (respuestaRegistro.equals("REGISTER_SUCCESS")) {
-                System.out.println("Registro exitoso. Ahora puedes iniciar sesión.");
+                System.out.println("Registro fallido. El usuario ya existe.");
             } else {
-                System.out.println("El usuario ya existe. Intenta con otro nombre.");
+                System.out.println("Registro exitoso. Ahora puedes iniciar sesión.");
             }    
         }
     salida.close();
