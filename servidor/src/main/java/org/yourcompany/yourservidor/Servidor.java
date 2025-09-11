@@ -59,15 +59,35 @@ public class Servidor {
                     return;
                 }
             }
-        } else if (comando.equals("REGISTER")){
-            try (FileWriter archivo = new FileWriter("usuariosContraseñas.txt", true);
-                 PrintWriter escritorArchivo = new PrintWriter(archivo)) {
+        } else if (comando.equals("REGISTER")) {
+        String usuario = lectorSocket.readLine();
+        String contraseña = lectorSocket.readLine();
+        boolean usuarioExistente = false;
 
-                String usuario = lectorSocket.readLine();
-                String contraseña = lectorSocket.readLine();
-                escritorArchivo.println(usuario + ":" + contraseña);
+        try (FileReader archivoLectura = new FileReader("usuariosContraseñas.txt");
+            BufferedReader lectorArchivo = new BufferedReader(archivoLectura)) {
+            String linea;
+                while ((linea = lectorArchivo.readLine()) != null) {
+                String[] partes = linea.split(":");
+                    if (partes.length == 2 && partes[0].equals(usuario)) {
+                    usuarioExistente = true;
+                    break;
+                    }
+                }
             }
-        }
+
+            if (usuarioExistente) {
+                escritor.println("REGISTER_FAILURE");
+                cliente.close();
+                return;
+            } else {
+            try (FileWriter archivoEscritura = new FileWriter("usuariosContraseñas.txt", true);
+                PrintWriter escritorArchivo = new PrintWriter(archivoEscritura)) {
+                    escritorArchivo.println(usuario + ":" + contraseña);
+                }
+                    escritor.println("REGISTER_SUCCESS");
+                }
+            }
         
         if(autenticado){
             String entrada;
