@@ -53,18 +53,6 @@ public class Servidor {
                     autenticado = true;
 
                     usuarioActual = usuario;
-
-                    while (true) {
-                        try (FileReader registroMensaje = new FileReader("registroMensajes.txt");
-                             BufferedReader lectorRegistro = new BufferedReader(registroMensaje)) {
-                            String mensajeRegistro;
-                            System.out.println("Mensajes anteriores:");
-                            while ((mensajeRegistro = lectorRegistro.readLine()) != null) {
-                                System.out.println(mensajeRegistro);
-                            }
-                        }
-                    }
-
                 } else {
                     escritor.println("LOGIN_FAILURE");
                 }
@@ -85,6 +73,23 @@ public class Servidor {
             while ((entrada = lectorSocket.readLine()) != null) {
                 System.out.println(entrada.toUpperCase());
                 mensaje = teclado.readLine();
+                escritor.println(mensaje);
+
+                System.out.println("Mensaje de " + usuarioActual + ": " + entrada);
+                
+                try (FileWriter archivoMensajes = new FileWriter("mensajes_" + usuarioActual + ".txt", true);
+                    PrintWriter escritorMensajes = new PrintWriter(archivoMensajes)) {
+                    escritorMensajes.println("CLIENTE >> " + entrada);
+                }
+
+                System.out.print("Servidor >> ");
+                mensaje = teclado.readLine();
+
+                try (FileWriter archivoMensajes = new FileWriter("mensajes_" + usuarioActual + ".txt", true);
+                    PrintWriter escritorMensajes = new PrintWriter(archivoMensajes)) {
+                    escritorMensajes.println("SERVIDOR >> " + mensaje);
+                    }
+
                 escritor.println(mensaje);
             }
         } else{
