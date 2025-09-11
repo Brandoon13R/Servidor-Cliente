@@ -1,3 +1,6 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ */
 package org.yourcompany.yourservidor;
 import java.io.BufferedReader;
 import java.io.FileReader;
