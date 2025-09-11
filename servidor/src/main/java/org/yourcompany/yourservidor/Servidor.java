@@ -17,6 +17,7 @@ import java.net.Socket;
 public class Servidor {
     public static void main(String[] args) throws IOException {
         boolean autenticado = false;
+        String usuarioActual = null;
         try (ServerSocket socketEspecial = new ServerSocket(8080)) {
             try (Socket cliente = socketEspecial.accept()) {
 
@@ -27,9 +28,10 @@ public class Servidor {
 
                 String comando = lectorSocket.readLine();
                 if (comando.equals("LOGIN")){
-            String usuario = lectorSocket.readLine();
-            String contraseña = lectorSocket.readLine();
-            boolean encontrado = false;
+            
+        String usuario = lectorSocket.readLine();
+        String contraseña = lectorSocket.readLine();
+        boolean encontrado = false;
 
             try (FileReader archivoLectura = new FileReader("usuariosContraseñas.txt");
                  BufferedReader lectorArchivo = new BufferedReader(archivoLectura)) {
@@ -49,6 +51,19 @@ public class Servidor {
                 if (encontrado) {
                     escritor.println("LOGIN_SUCCESS");
                     autenticado = true;
+
+                    usuarioActual = usuario;
+
+                    while (true) {
+                        try (FileReader registroMensaje = new FileReader("registroMensajes.txt");
+                             BufferedReader lectorRegistro = new BufferedReader(registroMensaje)) {
+                            String mensajeRegistro;
+                            System.out.println("Mensajes anteriores:");
+                            while ((mensajeRegistro = lectorRegistro.readLine()) != null) {
+                                System.out.println(mensajeRegistro);
+                            }
+                        }
+                    }
 
                 } else {
                     escritor.println("LOGIN_FAILURE");
