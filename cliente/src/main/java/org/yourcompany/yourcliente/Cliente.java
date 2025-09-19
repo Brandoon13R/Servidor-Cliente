@@ -12,74 +12,122 @@ import java.net.Socket;
 public class Cliente {
 
     public static void main(String[] args) throws IOException {
-        Socket salida = new Socket("localhost", 8080);
-        PrintWriter escritor = new PrintWriter(salida.getOutputStream(), true);
-        BufferedReader lector = new BufferedReader(new InputStreamReader(salida.getInputStream()));
-        BufferedReader teclado = new BufferedReader(new InputStreamReader(System.in));
+        
+        // Se establece la conexión con el servidor
+        try (Socket salida = new Socket("localhost", 8080);
+             PrintWriter escritor = new PrintWriter(salida.getOutputStream(), true);
+             BufferedReader lector = new BufferedReader(new InputStreamReader(salida.getInputStream()));
+             BufferedReader teclado = new BufferedReader(new InputStreamReader(System.in))) {
 
-        System.out.println("Elige una opción: LOGIN o REGISTER");
-        String opcion = teclado.readLine();
-        escritor.println(opcion);
+            String opcion;
+            boolean loginExitoso = false;
 
-        if (opcion.equals("LOGIN")) {
-            System.out.println("Dame tu usuario:");
-            String usuario = teclado.readLine();
-            escritor.println(usuario);
+            do {
+                System.out.println("Elige una opción: LOGIN o REGISTER (o 'SALIR' para terminar)");
+                opcion = teclado.readLine();
+                escritor.println(opcion);
 
-            System.out.println("Dame tu contraseña:");
-            String contraseña = teclado.readLine();
-            escritor.println(contraseña);
+                if (opcion.equals("LOGIN")) {
+                    System.out.println("Dame tu usuario:");
+                    String usuario = teclado.readLine();
+                    escritor.println(usuario);
 
-            String respuesta = lector.readLine();
-            if (respuesta.equals("LOGIN_SUCCESS")) {
-                System.out.println("Login exitoso.");
-                
-                // ✨ Lógica para leer el historial de mensajes
-                System.out.println("--- Historial de Mensajes ---");
-                String mensajeHistorial;
-                while ((mensajeHistorial = lector.readLine()) != null && !mensajeHistorial.equals("END_OF_HISTORY")) {
-                    System.out.println(mensajeHistorial); // Muestra cada línea del historial
-                }
-                System.out.println("-----------------------------");
-                System.out.println("Ahora puedes empezar a chatear. Escribe tu mensaje:");
+                    System.out.println("Dame tu contraseña:");
+                    String contraseña = teclado.readLine();
+                    escritor.println(contraseña);
 
-                // Bucle de chat principal
-                while (true) {
-                    System.out.print("Escribe tu mensaje: ");
-                    String cadena = teclado.readLine();
+                    String respuesta = lector.readLine();
+                    if (respuesta.equals("LOGIN_SUCCESS")) {
+                        System.out.println("Login exitoso.");
+                        loginExitoso = true;
+                        
+                        // Lógica para leer el historial de mensajes
+                        System.out.println("--- Historial de Mensajes ---");
+                        String mensajeHistorial;
+                        while ((mensajeHistorial = lector.readLine()) != null && !mensajeHistorial.equals("END_OF_HISTORY")) {
+                            System.out.println(mensajeHistorial);
+                        }
+                        System.out.println("-----------------------------");
+                        
+                        System.out.println("Ahora puedes empezar a chatear.");
+                        System.out.println("Puedes usar '!delete <número>' para borrar un mensaje o '!delete_all' para borrar todo el historial.");
 
-                    if (cadena == null || cadena.equalsIgnoreCase("FIN")) {
-                        escritor.println("FIN");
-                        break;
+                        // Bucle de chat principal para CHATEAR
+                        while (true) {
+                            System.out.print("Escribe tu mensaje: ");
+                            String cadena = teclado.readLine();
+
+                            if (cadena == null || cadena.equalsIgnoreCase("FIN")) {
+                                escritor.println("FIN");
+                                break;
+                            }
+                            
+                            if (cadena.startsWith("!delete_all")) {
+                                escritor.println("DELETE_HISTORY");
+                                String respuestaServidor = lector.readLine();
+                                if ("HISTORY_DELETED_SUCCESS".equals(respuestaServidor)) {
+                                    System.out.println("✅ Historial de mensajes eliminado exitosamente.");
+                                } else {
+                                    System.out.println("❌ Fallo al eliminar el historial de mensajes.");
+                                }
+                                continue;
+                            }
+                            
+                            if (cadena.startsWith("!delete")) {
+                                try {
+                                    String[] partes = cadena.split(" ");
+                                    if (partes.length > 1) {
+                                        String lineaAEliminar = partes[1];
+                                        escritor.println("DELETE_MESSAGE " + lineaAEliminar);
+                                        String respuestaServidor = lector.readLine();
+                                        if ("MESSAGE_DELETED_SUCCESS".equals(respuestaServidor)) {
+                                            System.out.println("✅ Mensaje eliminado exitosamente.");
+                                        } else {
+                                            System.out.println("❌ Fallo al eliminar el mensaje. Verifica el número de línea.");
+                                        }
+                                    } else {
+                                        System.out.println("❌ Comando incorrecto. Usa !delete <número_de_línea>.");
+                                    }
+                                } catch (NumberFormatException e) {
+                                    System.out.println("❌ El número de línea no es válido.");
+                                }
+                                continue;
+                            }
+
+                            escritor.println(cadena);
+                            String mensajeServidor = lector.readLine();
+
+                            if (mensajeServidor == null || "CLOSING_CONNECTION".equals(mensajeServidor)) {
+                                System.out.println("El servidor cerró la conexión.");
+                                break;
+                            }
+                            System.out.println("Respuesta del servidor: " + mensajeServidor);
+                        }
+                    } else {
+                        System.out.println("Login fallido. Usuario o contraseña incorrectos.");
                     }
-                    escritor.println(cadena);
-                    String mensajeServidor = lector.readLine();
+                } else if (opcion.equals("REGISTER")) {
+                    System.out.println("Dame el nombre que quieres usar:");
+                    String nuevoUsuario = teclado.readLine();
+                    escritor.println(nuevoUsuario);
 
-                    if (mensajeServidor == null) {
-                        System.out.println("El servidor cerró la conexión.");
-                        break;
+                    System.out.println("Dame la contraseña que quieres usar:");
+                    String nuevaContraseña = teclado.readLine();
+                    escritor.println(nuevaContraseña);
+
+                    String respuestaRegistro = lector.readLine();
+                    if (respuestaRegistro.equals("REGISTER_SUCCESS")) {
+                        System.out.println("Registro exitoso. Ahora puedes iniciar sesión.");
+                    } else {
+                        System.out.println("Registro fallido. El usuario ya existe.");
                     }
-                    System.out.println("Respuesta del servidor: " + mensajeServidor);
+                } else if (opcion.equals("SALIR")) {
+                    System.out.println("Saliendo del programa.");
+                    break;
+                } else {
+                    System.out.println("Opción no válida. Por favor, elige 'LOGIN' o 'REGISTER'.");
                 }
-            } else {
-                System.out.println("Login fallido. Usuario o contraseña incorrectos.");
-            }
-        } else if (opcion.equals("REGISTER")) {
-            System.out.println("Dame el nombre que quieres usar:");
-            String nuevoUsuario = teclado.readLine();
-            escritor.println(nuevoUsuario);
-
-            System.out.println("Dame la contraseña que quieres usar:");
-            String nuevaContraseña = teclado.readLine();
-            escritor.println(nuevaContraseña);
-
-            String respuestaRegistro = lector.readLine();
-            if (respuestaRegistro.equals("REGISTER_SUCCESS")) {
-                System.out.println("Registro exitoso. Ahora puedes iniciar sesión.");
-            } else {
-                System.out.println("Registro fallido. El usuario ya existe.");
-            }
+            } while (!loginExitoso);
         }
-        salida.close();
     }
 }

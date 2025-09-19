@@ -12,6 +12,8 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Servidor {
     public static void main(String[] args) throws IOException {
@@ -53,17 +55,17 @@ public class Servidor {
                             autenticado = true;
                             usuarioActual = usuario;
 
-                            // ✨ Lógica para enviar el historial de mensajes al cliente
+                            // Lógica para enviar el historial de mensajes al cliente
                             File archivoHistorial = new File("mensajes_" + usuarioActual + ".txt");
                             if (archivoHistorial.exists()) {
                                 try (BufferedReader lectorHistorial = new BufferedReader(new FileReader(archivoHistorial))) {
                                     String mensajeHistorial;
                                     while ((mensajeHistorial = lectorHistorial.readLine()) != null) {
-                                        escritor.println(mensajeHistorial); // Envía cada línea del historial al cliente
+                                        escritor.println(mensajeHistorial); 
                                     }
                                 }
                             }
-                            escritor.println("END_OF_HISTORY"); // Señal para que el cliente sepa que el historial terminó
+                            escritor.println("END_OF_HISTORY"); 
                         } else {
                             escritor.println("LOGIN_FAILURE");
                             cliente.close();
@@ -104,6 +106,30 @@ public class Servidor {
                     String entrada;
                     String mensaje;
                     while ((entrada = lectorSocket.readLine()) != null) {
+                        
+                        if (entrada.startsWith("DELETE_MESSAGE")) {
+                            try {
+                                int lineaAEliminar = Integer.parseInt(entrada.split(" ")[1]);
+                                boolean exito = eliminarMensaje(usuarioActual, lineaAEliminar);
+                                if (exito) {
+                                    escritor.println("MESSAGE_DELETED_SUCCESS");
+                                } else {
+                                    escritor.println("MESSAGE_DELETED_FAILURE");
+                                }
+                            } catch (NumberFormatException | ArrayIndexOutOfBoundsException e) {
+                                escritor.println("MESSAGE_DELETED_FAILURE");
+                            }
+                            continue; // Continúa al siguiente ciclo para esperar otro comando
+                        } else if (entrada.equals("DELETE_HISTORY")) {
+                            boolean exito = eliminarHistorial(usuarioActual);
+                            if (exito) {
+                                escritor.println("HISTORY_DELETED_SUCCESS");
+                            } else {
+                                escritor.println("HISTORY_DELETED_FAILURE");
+                            }
+                            continue;
+                        }
+
                         System.out.println("Mensaje de " + usuarioActual + ": " + entrada);
                         try (FileWriter archivoMensajes = new FileWriter("mensajes_" + usuarioActual + ".txt", true);
                              PrintWriter escritorMensajes = new PrintWriter(archivoMensajes)) {
@@ -123,9 +149,49 @@ public class Servidor {
                     System.out.println("No se pudo autenticar al usuario. Cerrando conexión.");
                     escritor.println("CLOSING_CONNECTION");
                     cliente.close();
-                    return;
+                    return;                  
                 }
             }
         }
+    }
+
+    private static boolean eliminarMensaje(String usuario, int lineaAEliminar) {
+        File archivo = new File("mensajes_" + usuario + ".txt");
+        if (!archivo.exists()) {
+            return false;
+        }
+
+        List<String> lineas = new ArrayList<>();
+        try (BufferedReader br = new BufferedReader(new FileReader(archivo))) {
+            String linea;
+            while ((linea = br.readLine()) != null) {
+                lineas.add(linea);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+            return false;
+        }
+
+        if (lineaAEliminar < 1 || lineaAEliminar > lineas.size()) {
+            return false;
+        }
+
+        lineas.remove(lineaAEliminar - 1);
+
+        try (PrintWriter pw = new PrintWriter(new FileWriter(archivo))) {
+            for (String l : lineas) {
+                pw.println(l);
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+            return false;
+        }
+
+        return true;
+    }
+
+    private static boolean eliminarHistorial(String usuario) {
+        File archivo = new File("mensajes_" + usuario + ".txt");
+        return archivo.exists() && archivo.delete();
     }
 }

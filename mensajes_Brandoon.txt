@@ -1,1 +1,1 @@
-CLIENTE >> Hola mundo
+CLIENTE >> No tengo dinero
