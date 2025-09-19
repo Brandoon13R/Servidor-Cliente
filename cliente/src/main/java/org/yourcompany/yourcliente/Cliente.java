@@ -13,7 +13,6 @@ public class Cliente {
 
     public static void main(String[] args) throws IOException {
         
-        // Se establece la conexión con el servidor
         try (Socket salida = new Socket("localhost", 8080);
              PrintWriter escritor = new PrintWriter(salida.getOutputStream(), true);
              BufferedReader lector = new BufferedReader(new InputStreamReader(salida.getInputStream()));
@@ -25,9 +24,11 @@ public class Cliente {
             do {
                 System.out.println("Elige una opción: LOGIN o REGISTER (o 'SALIR' para terminar)");
                 opcion = teclado.readLine();
-                escritor.println(opcion);
-
+                
+                // --- VULNERABILIDAD CORREGIDA AQUÍ ---
+                // Validamos la opción antes de enviarla
                 if (opcion.equals("LOGIN")) {
+                    escritor.println(opcion); 
                     System.out.println("Dame tu usuario:");
                     String usuario = teclado.readLine();
                     escritor.println(usuario);
@@ -41,7 +42,6 @@ public class Cliente {
                         System.out.println("Login exitoso.");
                         loginExitoso = true;
                         
-                        // Lógica para leer el historial de mensajes
                         System.out.println("--- Historial de Mensajes ---");
                         String mensajeHistorial;
                         while ((mensajeHistorial = lector.readLine()) != null && !mensajeHistorial.equals("END_OF_HISTORY")) {
@@ -52,7 +52,6 @@ public class Cliente {
                         System.out.println("Ahora puedes empezar a chatear.");
                         System.out.println("Puedes usar '!delete <número>' para borrar un mensaje o '!delete_all' para borrar todo el historial.");
 
-                        // Bucle de chat principal para CHATEAR
                         while (true) {
                             System.out.print("Escribe tu mensaje: ");
                             String cadena = teclado.readLine();
@@ -107,6 +106,7 @@ public class Cliente {
                         System.out.println("Login fallido. Usuario o contraseña incorrectos.");
                     }
                 } else if (opcion.equals("REGISTER")) {
+                    escritor.println(opcion);
                     System.out.println("Dame el nombre que quieres usar:");
                     String nuevoUsuario = teclado.readLine();
                     escritor.println(nuevoUsuario);
@@ -122,6 +122,7 @@ public class Cliente {
                         System.out.println("Registro fallido. El usuario ya existe.");
                     }
                 } else if (opcion.equals("SALIR")) {
+                    escritor.println(opcion);
                     System.out.println("Saliendo del programa.");
                     break;
                 } else {

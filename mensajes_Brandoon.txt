@@ -1,1 +1,3 @@
 CLIENTE >> No tengo dinero
+CLIENTE >> salir
+CLIENTE >> Hola, como se encuentran?
