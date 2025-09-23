@@ -1,3 +1,4 @@
-CLIENTE >> No tengo dinero
-CLIENTE >> salir
-CLIENTE >> Hola, como se encuentran?
+Yo a Servidor: No tenemos feria
+De Servidor: El servidor recibió tu mensaje: 'No tenemos feria'
+Yo a Juan: No tenemos feria
+[PENDIENTE] De Juan: Pinchis Jodidos
