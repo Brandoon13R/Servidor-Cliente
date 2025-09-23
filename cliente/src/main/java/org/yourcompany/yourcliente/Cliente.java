@@ -9,28 +9,39 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 
+/**
+ * Clase principal del cliente de chat.
+ * Se conecta al servidor y maneja la entrada del usuario y los mensajes entrantes.
+ */
 public class Cliente {
 
+    /**
+     * Método principal que inicia el cliente.
+     * @param args Argumentos de la línea de comandos (no se utilizan).
+     */
     public static void main(String[] args) {
+        // Se establecen los recursos de red y E/S dentro de un try-with-resources
+        // para asegurar que se cierren automáticamente al final.
         try (Socket socket = new Socket("localhost", 8080);
              PrintWriter escritor = new PrintWriter(socket.getOutputStream(), true);
              BufferedReader lector = new BufferedReader(new InputStreamReader(socket.getInputStream()));
              BufferedReader teclado = new BufferedReader(new InputStreamReader(System.in))) {
 
             // --- FASE DE LOGIN / REGISTRO ---
+            // Bucle que se repite hasta que el usuario inicie sesión correctamente.
             while (true) {
                 System.out.println("Elige una opción: LOGIN o REGISTER (o 'SALIR' para terminar)");
                 String opcion = teclado.readLine();
 
                 if ("SALIR".equalsIgnoreCase(opcion)) {
                     System.out.println("Saliendo del programa.");
-                    return;
+                    return; // Termina la aplicación.
                 }
 
                 if ("LOGIN".equalsIgnoreCase(opcion)) {
                     escritor.println("LOGIN");
                     if (handleLogin(teclado, escritor, lector)) {
-                        break; // Si el login es exitoso, salimos del bucle para empezar a chatear.
+                        break; // Si el login es exitoso, se rompe el bucle para empezar a chatear.
                     }
                 } else if ("REGISTER".equalsIgnoreCase(opcion)) {
                     escritor.println("REGISTER");
@@ -41,32 +52,34 @@ public class Cliente {
             }
 
             // --- FASE DE CHAT ---
+            // Una vez logueado, se muestran las instrucciones.
             System.out.println("\n✅ ¡Conectado al chat!");
             System.out.println("======================================================");
             System.out.println("Comandos disponibles:");
             System.out.println("  - Para enviar un mensaje a un usuario: @<usuario> <tu_mensaje>");
-            // **CAMBIO APLICADO AQUÍ**
             System.out.println("  - Para hablar con el servidor: @server <tu_mensaje>");
             System.out.println("  - Para borrar un mensaje: !delete <numero_linea>");
             System.out.println("  - Para borrar tu historial: !delete_all");
             System.out.println("  - Para salir: SALIR");
             System.out.println("======================================================");
 
-            // Inicia el hilo que escucha los mensajes del servidor.
+            // Se crea e inicia un hilo separado para escuchar los mensajes del servidor.
+            // Esto permite recibir mensajes de forma asíncrona mientras el usuario escribe.
             new Thread(new ServerListener(lector)).start();
 
-            // El hilo principal se encarga de leer la entrada del usuario y enviarla.
+            // El hilo principal se dedica a leer la entrada del usuario y enviarla al servidor.
             String userInput;
             while ((userInput = teclado.readLine()) != null) {
                 if ("SALIR".equalsIgnoreCase(userInput)) {
-                    socket.close();
-                    break;
+                    socket.close(); // Cierra la conexión.
+                    break; // Sale del bucle y termina el programa.
                 }
                 
+                // Analiza la entrada del usuario para determinar el comando a enviar.
                 if (userInput.startsWith("@")) {
                     String[] parts = userInput.split(" ", 2);
                     if (parts.length == 2) {
-                        String destinatario = parts[0].substring(1); // Quita el '@'
+                        String destinatario = parts[0].substring(1); // Quita el '@'.
                         String mensaje = parts[1];
                         escritor.println("SEND " + destinatario + " " + mensaje);
                     } else {
@@ -86,6 +99,10 @@ public class Cliente {
         }
     }
 
+    /**
+     * Gestiona el proceso de inicio de sesión.
+     * @return true si el login fue exitoso.
+     */
     private static boolean handleLogin(BufferedReader teclado, PrintWriter escritor, BufferedReader lector) throws IOException {
         System.out.println("Usuario:");
         escritor.println(teclado.readLine());
@@ -95,6 +112,7 @@ public class Cliente {
         String respuesta = lector.readLine();
         if ("LOGIN_SUCCESS".equals(respuesta)) {
             System.out.println("Login exitoso.");
+            // Muestra el historial de mensajes recibido del servidor.
             System.out.println("\n--- Historial de Mensajes ---");
             String mensajeHistorial;
             while (!"END_OF_HISTORY".equals(mensajeHistorial = lector.readLine())) {
@@ -108,6 +126,9 @@ public class Cliente {
         }
     }
 
+    /**
+     * Gestiona el proceso de registro de un nuevo usuario.
+     */
     private static void handleRegister(BufferedReader teclado, PrintWriter escritor, BufferedReader lector) throws IOException {
         System.out.println("Elige un nuevo nombre de usuario:");
         escritor.println(teclado.readLine());
@@ -122,6 +143,9 @@ public class Cliente {
         }
     }
 
+    /**
+     * Clase interna que se ejecuta en un hilo separado para escuchar los mensajes del servidor.
+     */
     private static class ServerListener implements Runnable {
         private final BufferedReader lector;
 
@@ -133,7 +157,9 @@ public class Cliente {
         public void run() {
             try {
                 String serverMessage;
+                // Bucle infinito que lee y procesa mensajes del servidor.
                 while ((serverMessage = lector.readLine()) != null) {
+                    // Formatea y muestra los diferentes tipos de mensajes del servidor.
                     if (serverMessage.startsWith("MESSAGE_FROM")) {
                         System.out.println("\n" + serverMessage.replace("MESSAGE_FROM ", "📩 "));
                     } else if (serverMessage.equals("MESSAGE_SENT_SUCCESS")) {
@@ -145,10 +171,12 @@ public class Cliente {
                     } else if (serverMessage.equals("MESSAGE_DELETED_SUCCESS")) {
                         System.out.println("✅ Mensaje eliminado. Refresca tu historial para ver los cambios.");
                     } else {
+                        // Para cualquier otra notificación del servidor.
                         System.out.println("[INFO] " + serverMessage);
                     }
                 }
             } catch (IOException e) {
+                // Esto suele ocurrir cuando el socket se cierra o el servidor se cae.
                 System.out.println("\nConexión con el servidor perdida.");
             }
         }
