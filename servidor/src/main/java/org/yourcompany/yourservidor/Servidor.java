@@ -203,36 +203,41 @@ public class Servidor {
             return blockedList != null && blockedList.contains(sender);
         }
 
+        // Dentro de la clase ClientHandler en Servidor.java
+
         private void handleSendMessage(String entrada) {
-            String[] partes = entrada.split(" ", 3);
-            if (partes.length < 3) {
-                escritor.println("ERROR_INVALID_SEND_FORMAT");
-                return;
-            }
-            String destinatario = partes[1];
-            String mensaje = partes[2];
+        String[] partes = entrada.split(" ", 3);
+        if (partes.length < 3) {
+            escritor.println("ERROR_INVALID_SEND_FORMAT");
+            return;
+        }
+        String destinatario = partes[1];
+        String mensaje = partes[2];
 
-            // AÑADIDO: Comprobar si el remitente está bloqueado por el destinatario
-            if (isBlocked(destinatario, usuarioActual)) {
-                escritor.println("MESSAGE_FAILURE_BLOCKED");
-                return;
-            }
+        // VERIFICACIÓN 1: ¿El destinatario me ha bloqueado? (Esta ya la tenías)
+        if (isBlocked(destinatario, usuarioActual)) {
+            escritor.println("MESSAGE_FAILURE_BLOCKED_BY_RECIPIENT"); // Le cambiamos el nombre para ser más claros
+            return;
+        }
 
-            if ("server".equalsIgnoreCase(destinatario)) {
-                // ... (código sin cambios)
-            }
+        // VERIFICACIÓN 2: ¿Yo (remitente) he bloqueado a este destinatario? (Esta es la nueva)
+        if (isBlocked(usuarioActual, destinatario)) {
+            escritor.println("MESSAGE_FAILURE_YOU_BLOCKED_RECIPIENT");
+            return;
+        }
 
-            String mensajeCompleto = "MESSAGE_FROM " + usuarioActual + ": " + mensaje;
-            guardarMensaje(usuarioActual, "Yo a " + destinatario + ": " + mensaje);
-            
-            PrintWriter writerDestinatario = clientWriters.get(destinatario);
-            if (writerDestinatario != null) {
-                writerDestinatario.println(mensajeCompleto);
-                guardarMensaje(destinatario, "De " + usuarioActual + ": " + mensaje);
-                escritor.println("MESSAGE_SENT_SUCCESS");
-            } else {
-                guardarMensaje(destinatario, "[PENDIENTE] De " + usuarioActual + ": " + mensaje);
-                escritor.println("MESSAGE_SENT_OFFLINE");
+        // El resto del código sigue igual...
+        String mensajeCompleto = "MESSAGE_FROM " + usuarioActual + ": " + mensaje;
+        guardarMensaje(usuarioActual, "Yo a " + destinatario + ": " + mensaje);
+    
+        PrintWriter writerDestinatario = clientWriters.get(destinatario);
+        if (writerDestinatario != null) {
+            writerDestinatario.println(mensajeCompleto);
+            guardarMensaje(destinatario, "De " + usuarioActual + ": " + mensaje);
+            escritor.println("MESSAGE_SENT_SUCCESS");
+        } else {
+            guardarMensaje(destinatario, "[PENDIENTE] De " + usuarioActual + ": " + mensaje);
+            escritor.println("MESSAGE_SENT_OFFLINE");
             }
         }
 

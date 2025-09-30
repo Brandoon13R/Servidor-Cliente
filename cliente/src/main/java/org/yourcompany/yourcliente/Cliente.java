@@ -73,7 +73,7 @@ public class Cliente {
                     escritor.println("DELETE_HISTORY");
                 } else if (userInput.startsWith("!delete_account")) {
                      if (deleteUser(teclado, escritor, lector)) {
-                        break; 
+                         break; 
                      }
                 } else if (userInput.startsWith("!delete ")) {
                     escritor.println(userInput.replace("!delete", "DELETE_MESSAGE"));
@@ -196,8 +196,14 @@ public class Cliente {
                          System.out.println("❌ Este usuario ya está en tu lista de bloqueados.");
                     } else if (serverMessage.equals("UNBLOCK_FAILURE")) {
                         System.out.println("❌ No se pudo desbloquear al usuario (quizás no estaba bloqueado).");
-                    } else if (serverMessage.equals("MESSAGE_FAILURE_BLOCKED")) {
+                    
+                    // --- INICIO DE LA CORRECCIÓN ---
+                    } else if (serverMessage.equals("MESSAGE_FAILURE_BLOCKED_BY_RECIPIENT")) {
                         System.out.println("❌ Tu mensaje no fue enviado porque el destinatario te ha bloqueado.");
+                    } else if (serverMessage.equals("MESSAGE_FAILURE_YOU_BLOCKED_RECIPIENT")) {
+                        System.out.println("❌ No puedes enviar mensajes a este usuario porque lo tienes bloqueado.");
+                    // --- FIN DE LA CORRECCIÓN ---
+
                     } else {
                         System.out.println("[INFO] " + serverMessage);
                     }
